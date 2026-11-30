@@ -184,6 +184,17 @@ jobs:
             printf '{"code": %s, "name": "1.0.%s", "sha256": "%s", "cronet": "%s", "commit": "%s"}\n' \
               "$CODE" "$CODE" "$SHA" "${{ steps.v.outputs.cronet }}" "$GITHUB_SHA" > /tmp/rel/$n-$CODE.json
           done
+          # «Winger France» (30.11): сервер, агент и люди — только у владельца. Не в строгом списке выше: его сбой
+          # не должен срывать выпуск остальных сборок; получился — кладём рядом, сервер подпишет своим ключом.
+          FAPK=ai-app/android/app/build/outputs/apk/france/release/app-france-release-unsigned.apk
+          if [ -f "$FAPK" ]; then
+            cp "$FAPK" /tmp/rel/winger-france-$CODE-unsigned.apk
+            FSHA=$(sha256sum /tmp/rel/winger-france-$CODE-unsigned.apk | cut -d' ' -f1)
+            printf '{"code": %s, "name": "1.0.%s", "sha256": "%s", "cronet": "%s", "commit": "%s"}\n' \
+              "$CODE" "$CODE" "$FSHA" "${{ steps.v.outputs.cronet }}" "$GITHUB_SHA" > /tmp/rel/winger-france-$CODE.json
+          else
+            echo "::warning::Winger France: сборки нет ($FAPK) — остальные выпущены"
+          fi
           cp /tmp/out/*.png /tmp/out/*.log /tmp/rel/ 2>/dev/null || true
           cp /tmp/t/hy.log /tmp/rel/hysteria.log 2>/dev/null || true
           cp /tmp/t/hy-vpn.log /tmp/rel/hysteria-vpn.log 2>/dev/null || true
