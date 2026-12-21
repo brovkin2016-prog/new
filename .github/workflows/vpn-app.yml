@@ -19,6 +19,11 @@ env:
   HY_SHA_ARM64: 7d3c67ed4e2e537d72006b06d17019db5ee0edbda566141b14cf575eeeecd9eb
   HY_SHA_ARMV7: 610e9730285621837c3cbd3486f40cd51a3b53cd06c46ca948db8a5dfe4bdddf
   HY_SHA_AMD64: 714497a2668b8552344de49ae489e345a82447b4708e7fde277c9fc0be33039c
+  # Turnable (TheAirBlow/Turnable): PolyForm Noncommercial 1.0.0, its licence is in the app's assets/licenses.
+  # Built from source for the phone ABIs: its published Android binaries are aligned to 4 KB, and the release check
+  # below rightly refuses code that a 16 KB-page phone would not load. The emulator (x86_64) has no Turnable build.
+  TURN_VERSION: v0.10.10
+  TURN_COMMIT: 374710fd9a099ab34a3fc3daaaaf1c761f5698d3
   HEV_TAG: "2.18.0"
   HEV_COMMIT: d9dca26c7ad0e494492244f0309e80ee583e739e
 
@@ -114,6 +119,28 @@ jobs:
           git clone -q --depth 1 --branch "$HEV_TAG" --recurse-submodules --shallow-submodules \
             https://github.com/heiher/hev-socks5-tunnel vpn-app/android/app/hev
           test "$(git -C vpn-app/android/app/hev rev-parse HEAD)" = "$HEV_COMMIT"
+
+      - name: Turnable client for phone ABIs (pinned source, 16 KB aligned)
+        run: |
+          set -e
+          git clone -q --depth 1 --branch "$TURN_VERSION" https://github.com/TheAirBlow/Turnable /tmp/turnable-src
+          test "$(git -C /tmp/turnable-src rev-parse HEAD)" = "$TURN_COMMIT"
+          NDK="${ANDROID_NDK_HOME:-$(ls -d "$ANDROID_HOME"/ndk/* 2>/dev/null | sort -V | tail -1)}"
+          TOOL="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          test -x "$TOOL/aarch64-linux-android21-clang"
+          test -x "$TOOL/armv7a-linux-androideabi21-clang"
+          J="$GITHUB_WORKSPACE/vpn-app/android/app/src/main/jniLibs"
+          mkdir -p "$J/arm64-v8a" "$J/armeabi-v7a"
+          cd /tmp/turnable-src
+          export CGO_ENABLED=1 GOOS=android CGO_LDFLAGS="-Wl,-z,max-page-size=16384"
+          GOARCH=arm64 CC="$TOOL/aarch64-linux-android21-clang" go build -trimpath \
+            -ldflags "-s -w -X github.com/theairblow/turnable/pkg/version.Version=$TURN_VERSION -extldflags=-Wl,-z,max-page-size=16384" \
+            -o "$J/arm64-v8a/libturnable.so" ./cmd
+          GOARCH=arm GOARM=7 CC="$TOOL/armv7a-linux-androideabi21-clang" go build -trimpath \
+            -ldflags "-s -w -X github.com/theairblow/turnable/pkg/version.Version=$TURN_VERSION -extldflags=-Wl,-z,max-page-size=16384" \
+            -o "$J/armeabi-v7a/libturnable.so" ./cmd
+          file "$J/arm64-v8a/libturnable.so" "$J/armeabi-v7a/libturnable.so"
+          ls -l "$J"/*/libturnable.so
 
       - name: Release APK (unsigned)
         working-directory: vpn-app/android
