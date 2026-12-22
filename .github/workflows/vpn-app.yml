@@ -24,6 +24,12 @@ env:
   # below rightly refuses code that a 16 KB-page phone would not load. The emulator (x86_64) has no Turnable build.
   TURN_VERSION: v0.10.10
   TURN_COMMIT: 374710fd9a099ab34a3fc3daaaaf1c761f5698d3
+  # Xray-core (MPL-2.0, https://github.com/XTLS/Xray-core): the VLESS-Reality client for the second ordinary server
+  # over TCP. Official Android builds for arm64/x86_64; the 32-bit ARM build is the plain Linux one (CGO-free Go runs).
+  XRAY_VERSION: v26.11.9
+  XRAY_SHA_ARM64: edcefc25b9b3195b11e18624c8269a969d6aabc39c6298a9a5ab29de15d46f3b
+  XRAY_SHA_ARMV7: 19c51e08a6562705fb1cb032a84fd87df21d7e27b194f035be7e754dbe3a97b3
+  XRAY_SHA_AMD64: 48c266cdb9660dade968814e2f91d84e6aff534b7c3762ca3e385fb8aa475bd8
   HEV_TAG: "2.18.0"
   HEV_COMMIT: d9dca26c7ad0e494492244f0309e80ee583e739e
 
@@ -119,6 +125,23 @@ jobs:
           git clone -q --depth 1 --branch "$HEV_TAG" --recurse-submodules --shallow-submodules \
             https://github.com/heiher/hev-socks5-tunnel vpn-app/android/app/hev
           test "$(git -C vpn-app/android/app/hev rev-parse HEAD)" = "$HEV_COMMIT"
+
+      - name: Xray client for VLESS-Reality (pinned, checked)
+        run: |
+          set -e
+          J=vpn-app/android/app/src/main/jniLibs
+          get() {  # abi, release archive, sha256
+            mkdir -p "$J/$1"
+            curl -fsSL -o /tmp/xray.zip "https://github.com/XTLS/Xray-core/releases/download/$XRAY_VERSION/$2"
+            echo "$3  /tmp/xray.zip" | sha256sum -c -
+            unzip -p /tmp/xray.zip xray > "$J/$1/libxray.so"
+            chmod 755 "$J/$1/libxray.so"
+          }
+          get arm64-v8a Xray-android-arm64-v8a.zip "$XRAY_SHA_ARM64"
+          get armeabi-v7a Xray-linux-arm32-v7a.zip "$XRAY_SHA_ARMV7"
+          get x86_64 Xray-android-amd64.zip "$XRAY_SHA_AMD64"
+          file "$J"/*/libxray.so
+          ls -l "$J"/*/libxray.so
 
       - name: Turnable client for phone ABIs (pinned source, 16 KB aligned)
         run: |
