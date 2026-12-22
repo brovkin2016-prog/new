@@ -51,7 +51,8 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: brovkin2016-prog/new
         run: |
           gh release create "bridge-bins-${{ github.run_number }}" /tmp/rel/* --prerelease --target "$GITHUB_SHA" \
             --title "Bridge programs ${{ github.run_number }}" \
-            --notes "whitelist-bypass v0.4.4 creators (MIT; Telemost, WB Stream, DION, Bitrix24, VK) with the stray-frame fix, for the family server (pinned by SHA-256 in its installer)."
+            --notes "whitelist-bypass 0.5.3-based fork creators (Telemost, WB Stream, DION, Bitrix24, VK), for the family server (pinned by SHA-256 in its installer)."
