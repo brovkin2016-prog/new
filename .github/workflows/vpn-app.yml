@@ -265,7 +265,9 @@ jobs:
       - name: Publish
         if: always()
         env:
-          GH_TOKEN: ${{ github.token }}
+          # 24.12: the repository's default workflow token is read-only now (HTTP 403 on release create);
+          # the same PAT that checks out the closed source has repository write and can publish the build.
+          GH_TOKEN: ${{ secrets.SRC_TOKEN }}
         run: |
           trap 'echo "::error::Publish: $BASH_COMMAND failed"' ERR
           CODE=${{ steps.v.outputs.code }}
