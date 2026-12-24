@@ -184,6 +184,14 @@ jobs:
           "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" sign --ks /tmp/t.p12 \
             --ks-pass pass:testpass --out /tmp/icon-signed.apk /tmp/icon.apk
 
+      - name: Keep the unsigned APK as an artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vpn-app-${{ steps.v.outputs.code }}-unsigned
+          path: vpn-app/android/app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+
       - name: Debug APK for the emulator
         working-directory: vpn-app/android
         run: |
@@ -265,9 +273,7 @@ jobs:
       - name: Publish
         if: always()
         env:
-          # 24.12: the repository's default workflow token is read-only now (HTTP 403 on release create);
-          # the same PAT that checks out the closed source has repository write and can publish the build.
-          GH_TOKEN: ${{ secrets.SRC_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           trap 'echo "::error::Publish: $BASH_COMMAND failed"' ERR
           CODE=${{ steps.v.outputs.code }}
