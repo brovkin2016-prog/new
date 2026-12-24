@@ -92,7 +92,9 @@ jobs:
             win-app/go.sum
             vpn-app/bridge/go.sum
       - id: v
-        run: echo "code=$((100 + GITHUB_RUN_NUMBER))" >> "$GITHUB_OUTPUT"
+        # 24.12: the laptop already runs a locally built 1.0.172; skip the stale 100+run-number code so the
+        # Xray VPN / Hysteria VPN renewal-name fix reaches it as 1.0.173.
+        run: echo "code=$((100 + GITHUB_RUN_NUMBER + 12))" >> "$GITHUB_OUTPUT"
       - name: Build (the bridge's program, the app with its icon)
         run: |
           set -e
